@@ -7,12 +7,43 @@ import { cookieToInitialState } from 'wagmi'
 
 import { getConfig } from '../wagmi'
 import { Providers } from './providers'
+import { Header } from '@/components/Header'
 
 const inter = Inter({ subsets: ['latin'] })
 
-export const metadata: Metadata = {
-  title: 'Web3 Wallet',
-  description: 'Connect and manage your Web3 wallet',
+export async function generateMetadata(): Promise<Metadata> {
+  const origin =
+    process.env.NEXT_PUBLIC_APP_ORIGIN ||
+    process.env.NEXT_PUBLIC_URL ||
+    'https://compu-groupvote.vercel.app'
+
+  const miniapp = {
+    version: '1',
+    imageUrl: `${origin}/image.png`,
+    button: {
+      title: 'Open App',
+      action: {
+        type: 'launch_miniapp',
+        name: 'GroupVote',
+        url: origin,
+        splashImageUrl: `${origin}/icon.png`,
+        splashBackgroundColor: '#ffffff',
+      },
+    },
+  }
+
+  return {
+    title: 'GroupVote',
+    description: 'Collaborative treasury management with voting and rebalancing.',
+    openGraph: {
+      title: 'GroupVote',
+      images: [`${origin}/image.png`],
+    },
+    other: {
+      'fc:miniapp': JSON.stringify(miniapp),
+      'fc:frame': JSON.stringify(miniapp),
+    },
+  }
 }
 
 export default async function RootLayout(props: { children: ReactNode }) {
@@ -23,7 +54,10 @@ export default async function RootLayout(props: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-        <Providers initialState={initialState}>{props.children}</Providers>
+        <Providers initialState={initialState}>
+          <Header />
+          {props.children}
+        </Providers>
       </body>
     </html>
   )

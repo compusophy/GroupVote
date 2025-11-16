@@ -1,145 +1,286 @@
 'use client'
 
-import { useAccount, useConnect, useDisconnect } from 'wagmi'
-import { Wallet, LogOut, Copy, Check } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+import { useAccount } from 'wagmi'
+import { Vote, Link as LinkIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { useState } from 'react'
+import { sdk } from '@farcaster/miniapp-sdk'
 
-function App() {
+const TitleVotingModal = dynamic(
+  () => import('@/components/TitleVotingModal').then((mod) => mod.TitleVotingModal),
+  { ssr: false }
+)
+
+const DescriptionVotingModal = dynamic(
+  () => import('@/components/DescriptionVotingModal').then((mod) => mod.DescriptionVotingModal),
+  { ssr: false }
+)
+
+const ImageVotingModal = dynamic(
+  () => import('@/components/ImageVotingModal').then((mod) => mod.ImageVotingModal),
+  { ssr: false }
+)
+
+const LinkVotingModal = dynamic(
+  () => import('@/components/LinkVotingModal').then((mod) => mod.LinkVotingModal),
+  { ssr: false }
+)
+
+export default function Home() {
   const account = useAccount()
-  const { connectors, connect, status, error } = useConnect()
-  const { disconnect } = useDisconnect()
-  const [copied, setCopied] = useState(false)
+  const [isTitleVoteModalOpen, setIsTitleVoteModalOpen] = useState(false)
+  const [isDescriptionVoteModalOpen, setIsDescriptionVoteModalOpen] = useState(false)
+  const [isImageVoteModalOpen, setIsImageVoteModalOpen] = useState(false)
+  const [isLinkVoteModalOpen, setIsLinkVoteModalOpen] = useState(false)
+  const [currentTitle, setCurrentTitle] = useState<string | null>(null)
+  const [currentDescription, setCurrentDescription] = useState<string | null>(null)
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
+  const [currentLink, setCurrentLink] = useState<string | null>(null)
+  const [isLoadingTitle, setIsLoadingTitle] = useState(true)
+  const [isLoadingDescription, setIsLoadingDescription] = useState(true)
+  const [isLoadingImage, setIsLoadingImage] = useState(true)
+  const [isLoadingLink, setIsLoadingLink] = useState(true)
 
-  const address = account.addresses?.[0]
-
-  const copyAddress = () => {
-    if (address) {
-      navigator.clipboard.writeText(address)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+  // Helper function to remove protocol from URL for display
+  const removeProtocol = (url: string): string => {
+    try {
+      const urlObj = new URL(url)
+      return urlObj.hostname + urlObj.pathname + urlObj.search + urlObj.hash
+    } catch {
+      return url.replace(/^https?:\/\//, '')
     }
   }
 
-  const formatAddress = (addr: string) => {
-    return `${addr.slice(0, 6)}...${addr.slice(-4)}`
-  }
+  useEffect(() => {
+    // Fetch current title, description, and image from API
+    const fetchData = async () => {
+      try {
+        const [titleResponse, descResponse, imageResponse, linkResponse] = await Promise.all([
+          fetch('/api/title-proposal'),
+          fetch('/api/description-proposal'),
+          fetch('/api/image-proposal'),
+          fetch('/api/link-proposal'),
+        ])
+        
+        const titleData = await titleResponse.json()
+        const descData = await descResponse.json()
+        const imageData = await imageResponse.json()
+        const linkData = await linkResponse.json()
+        
+        if (titleResponse.ok && titleData.currentTitle) {
+          setCurrentTitle(titleData.currentTitle)
+        } else {
+          setCurrentTitle('Web3 Wallet')
+        }
+        
+        if (descResponse.ok && descData.currentDescription) {
+          setCurrentDescription(descData.currentDescription)
+        } else {
+          setCurrentDescription('Click the wallet icon in the top right to connect your wallet')
+        }
+        
+        if (imageResponse.ok && imageData.currentImageUrl) {
+          setCurrentImageUrl(imageData.currentImageUrl)
+        } else {
+          setCurrentImageUrl('')
+        }
+        
+        if (linkResponse.ok && linkData.currentLink) {
+          setCurrentLink(linkData.currentLink)
+        } else {
+          setCurrentLink('')
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err)
+        setCurrentTitle('Web3 Wallet')
+        setCurrentDescription('Click the wallet icon in the top right to connect your wallet')
+        setCurrentImageUrl('')
+        setCurrentLink('')
+      } finally {
+        setIsLoadingTitle(false)
+        setIsLoadingDescription(false)
+        setIsLoadingImage(false)
+        setIsLoadingLink(false)
+      }
+    }
+    fetchData()
+  }, [])
+
+  // Call ready() to clear the splash screen once the app is loaded
+  useEffect(() => {
+    // Wait for all data to be loaded before calling ready
+    if (!isLoadingTitle && !isLoadingDescription && !isLoadingImage && !isLoadingLink) {
+      sdk.actions.ready().catch((err) => {
+        // Silently fail if not in a Mini App context (e.g., regular web browser)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('SDK ready() called (may fail in non-Mini App contexts):', err)
+        }
+      })
+    }
+  }, [isLoadingTitle, isLoadingDescription, isLoadingImage, isLoadingLink])
 
   return (
-    <div className="min-h-screen p-4 md:p-8">
-      <div className="mx-auto max-w-2xl space-y-6 pt-8">
-        <div className="text-center space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight">Web3 Wallet</h1>
-          <p className="text-muted-foreground">
-            Connect your wallet to get started
-          </p>
-        </div>
-
-        {account.status === 'connected' ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-5 w-5" />
-                Account
-              </CardTitle>
-              <CardDescription>Your connected wallet information</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Status
-                  </span>
-                  <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">
-                    Connected
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Address
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <code className="px-2 py-1 text-sm bg-muted rounded">
-                      {address ? formatAddress(address) : 'N/A'}
-                    </code>
+    <div className="min-h-screen p-4 md:p-8 flex items-center justify-center">
+      <div className="mx-auto max-w-2xl w-full">
+        <div className="flex flex-col items-center space-y-10">
+          {/* Image */}
+          <div className="relative">
+            <div className="border-2 border-dashed border-border rounded-lg p-6">
+              {isLoadingImage ? (
+                <div className="w-24 h-24 bg-muted/50 animate-pulse rounded-full" />
+              ) : (
+                <>
+                  {currentImageUrl ? (
+                    <img
+                      src={currentImageUrl}
+                      alt="Project"
+                      className="w-24 h-24 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center">
+                      <span className="text-xs text-muted-foreground">No image</span>
+                    </div>
+                  )}
+                  {!isLoadingImage && (
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={copyAddress}
-                      className="h-8 w-8"
+                      onClick={() => setIsImageVoteModalOpen(true)}
+                      className="absolute -top-5 -right-5 h-10 w-10 p-0 border border-border bg-background"
                     >
-                      {copied ? (
-                        <Check className="h-4 w-4" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
+                      <Vote className="h-5 w-5" />
+                      <span className="sr-only">Vote on editing image</span>
                     </Button>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Chain ID
-                  </span>
-                  <span className="text-sm font-mono">{account.chainId}</span>
-                </div>
-              </div>
-              <Button
-                variant="destructive"
-                className="w-full"
-                onClick={() => disconnect()}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Disconnect
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-5 w-5" />
-                Connect Wallet
-              </CardTitle>
-              <CardDescription>
-                Choose a wallet to connect to your account
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {connectors.map((connector) => (
-                <Button
-                  key={connector.uid}
-                  onClick={() => connect({ connector })}
-                  className="w-full justify-start"
-                  variant="outline"
-                  disabled={status === 'pending'}
-                >
-                  <Wallet className="mr-2 h-4 w-4" />
-                  {connector.name}
-                </Button>
-              ))}
-              {status === 'pending' && (
-                <p className="text-sm text-muted-foreground text-center py-2">
-                  Connecting...
-                </p>
+                  )}
+                </>
               )}
-              {error && (
-                <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-                  {error.message}
-                </div>
+            </div>
+          </div>
+          
+          {/* Title */}
+          <div className="relative">
+            <div className="border-2 border-dashed border-border rounded-lg p-6">
+              {isLoadingTitle ? (
+                <div className="h-10 w-64 bg-muted/50 animate-pulse rounded" />
+              ) : (
+                <>
+                  <h1 className="text-4xl font-bold tracking-tight">{currentTitle}</h1>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsTitleVoteModalOpen(true)}
+                    className="absolute -top-5 -right-5 h-10 w-10 p-0 border border-border bg-background"
+                  >
+                    <Vote className="h-5 w-5" />
+                    <span className="sr-only">Vote on editing title</span>
+                  </Button>
+                </>
               )}
-            </CardContent>
-          </Card>
-        )}
+            </div>
+          </div>
+          
+          {/* Description */}
+          <div className="relative">
+            <div className="border-2 border-dashed border-border rounded-lg p-6">
+              {isLoadingDescription ? (
+                <div className="h-6 w-96 bg-muted/50 animate-pulse rounded" />
+              ) : (
+                <>
+                  <p className="text-muted-foreground">{currentDescription}</p>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsDescriptionVoteModalOpen(true)}
+                    className="absolute -top-5 -right-5 h-10 w-10 p-0 border border-border bg-background"
+                  >
+                    <Vote className="h-5 w-5" />
+                    <span className="sr-only">Vote on editing description</span>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+          
+          {/* Link */}
+          <div className="relative">
+            <div className="border-2 border-dashed border-border rounded-lg p-6">
+              {isLoadingLink ? (
+                <div className="h-6 w-96 bg-muted/50 animate-pulse rounded" />
+              ) : (
+                <>
+                  {currentLink ? (
+                    <a
+                      href={currentLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-primary hover:underline flex items-center gap-2"
+                    >
+                      <LinkIcon className="h-4 w-4 shrink-0" />
+                      {removeProtocol(currentLink)}
+                    </a>
+                  ) : (
+                    <p className="text-muted-foreground">No link</p>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsLinkVoteModalOpen(true)}
+                    className="absolute -top-5 -right-5 h-10 w-10 p-0 border border-border bg-background"
+                  >
+                    <Vote className="h-5 w-5" />
+                    <span className="sr-only">Vote on editing link</span>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
+      {currentTitle && (
+        <TitleVotingModal
+          open={isTitleVoteModalOpen}
+          onOpenChange={setIsTitleVoteModalOpen}
+          currentTitle={currentTitle}
+          onTitleUpdate={(newTitle) => {
+            setCurrentTitle(newTitle)
+            setIsLoadingTitle(false)
+          }}
+        />
+      )}
+      {currentDescription && (
+        <DescriptionVotingModal
+          open={isDescriptionVoteModalOpen}
+          onOpenChange={setIsDescriptionVoteModalOpen}
+          currentDescription={currentDescription}
+          onDescriptionUpdate={(newDescription) => {
+            setCurrentDescription(newDescription)
+            setIsLoadingDescription(false)
+          }}
+        />
+      )}
+      {currentImageUrl !== null && (
+        <ImageVotingModal
+          open={isImageVoteModalOpen}
+          onOpenChange={setIsImageVoteModalOpen}
+          currentImageUrl={currentImageUrl || ''}
+          onImageUpdate={(newImageUrl) => {
+            setCurrentImageUrl(newImageUrl)
+            setIsLoadingImage(false)
+          }}
+        />
+      )}
+      {currentLink !== null && (
+        <LinkVotingModal
+          open={isLinkVoteModalOpen}
+          onOpenChange={setIsLinkVoteModalOpen}
+          currentLink={currentLink || ''}
+          onLinkUpdate={(newLink) => {
+            setCurrentLink(newLink)
+            setIsLoadingLink(false)
+          }}
+        />
+      )}
     </div>
   )
 }
-
-export default App

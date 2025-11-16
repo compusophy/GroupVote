@@ -1,0 +1,48 @@
+{
+  "accountAssociation": {
+    "header": "eyJmaWQiOjM1MDkxMSwidHlwZSI6ImN1c3RvZHkiLCJrZXkiOiIweDJGREVmM0Y0NzBlQ2QyQmM5YTk3NzU2OEM0M0FEMzg2MGMxNjExRDgifQ",
+    "payload": "eyJkb21haW4iOiJjb21wdS1ncm91cHZvdGUudmVyY2VsLmFwcCJ9",
+    "signature": "uxnXv9o4xOA3x8lHIUDq3FBfKXUzrhQiKZtDI/VG7nF2AnevGHGe76XIbo+Ccoc1EW6o6iM30lHXcMoPlPfP4xw="
+  },
+  "miniapp": {
+    "version": "1",
+    "name": "GroupVote",
+    "iconUrl": "https://compu-groupvote.vercel.app/image.png",
+    "homeUrl": "https://compu-groupvote.vercel.app/",
+    "imageUrl": "https://compu-groupvote.vercel.app/image.png",
+    "buttonTitle": "Open App",
+    "splashImageUrl": "https://compu-groupvote.vercel.app/image.png",
+    "splashBackgroundColor": "#ffffff",
+    "requiredChains": [
+      "eip155:8453"
+    ],
+    "requiredCapabilities": [
+      "wallet.getEthereumProvider",
+      "actions.ready"
+    ],
+    "subtitle": "Group treasury and voting",
+    "description": "Collaborative treasury management with voting and rebalancing.",
+    "screenshotUrls": [
+      "https://compu-groupvote.vercel.app/image.png",
+      "https://compu-groupvote.vercel.app/image.png",
+      "https://compu-groupvote.vercel.app/image.png"
+    ],
+    "primaryCategory": "social",
+    "tags": [
+      "wallet",
+      "treasury",
+      "voting",
+      "group",
+      "defi"
+    ],
+    "heroImageUrl": "https://compu-groupvote.vercel.app/image.png",
+    "tagline": "Group treasury and voting",
+    "ogTitle": "GroupVote",
+    "ogDescription": "Collaborative treasury management with voting and rebalancing.",
+    "ogImageUrl": "https://compu-groupvote.vercel.app/image.png"
+  },
+  "baseBuilder": {
+    "ownerAddress": "0x95F2a3aB6B8ac496e12EF2fE0F6b406e870cD4CD"
+  }
+}
+
